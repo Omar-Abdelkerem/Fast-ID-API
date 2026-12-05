@@ -6,7 +6,6 @@ import { AppException } from '../errors/app-exception';
 const STATE_CHANGING_METHODS = new Set(['POST', 'PATCH', 'DELETE', 'PUT']);
 
 /**
- * Enforces Contract §0.9 and Design D-21:
  * Every state-changing request must carry an Origin header matching CORS_ORIGINS.
  * Missing or disallowed Origin returns 403 ORIGIN_NOT_ALLOWED.
  */

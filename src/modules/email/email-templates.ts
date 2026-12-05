@@ -1,5 +1,12 @@
 import { email_template, language_code } from '@prisma/client';
-import { RenderedEmail } from './email-provider.interface';
+
+export interface RenderedEmail {
+  to: string;
+  template: email_template;
+  language: language_code;
+  subject: string;
+  text: string;
+}
 
 type TemplatePayload = Record<string, unknown>;
 
@@ -9,8 +16,8 @@ function readString(payload: TemplatePayload, key: string): string {
 }
 
 /**
- * Renders bilingual (Arabic / English) templates for all 9 email_template values
- * (Contract §11, Design §9). Never includes passwords or delivery codes.
+ * Renders bilingual (Arabic / English) templates for all 9 email events.
+ * Never includes passwords or delivery codes.
  */
 export function renderEmailTemplate(params: {
   to: string;

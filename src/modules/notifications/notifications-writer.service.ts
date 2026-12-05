@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { notification_entity, notification_type, notifications } from '@prisma/client';
 import { PrismaTx } from '../../database/transaction';
 import { buildNotificationContent, NotificationTemplateParams } from './notification-templates';
-import { SessionStreamRegistry } from './session-stream-registry';
+import { NotificationsBroadcasterService } from './notifications-broadcaster.service';
 
 export interface CreateNotificationParams {
   userId: string;
@@ -12,13 +12,9 @@ export interface CreateNotificationParams {
   templateParams?: NotificationTemplateParams;
 }
 
-/**
- * Leaf notification writer (Design §4.1, §9).
- * Always inserts inside the caller's transaction; publishes to SSE after commit only.
- */
 @Injectable()
 export class NotificationsWriterService {
-  constructor(private readonly streamRegistry: SessionStreamRegistry) {}
+  constructor(private readonly broadcaster: NotificationsBroadcasterService) {}
 
   async createInTx(tx: PrismaTx, params: CreateNotificationParams): Promise<notifications> {
     const content = buildNotificationContent(params.type, params.templateParams);
@@ -39,6 +35,6 @@ export class NotificationsWriterService {
     if (items.length === 0) {
       return;
     }
-    this.streamRegistry.publishNotifications(items);
+    this.broadcaster.publishNotifications(items);
   }
 }

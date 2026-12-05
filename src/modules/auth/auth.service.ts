@@ -18,7 +18,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { lockUser, withTx } from '../../database/transaction';
 import { AuditService } from '../audit/audit.service';
 import { EmailService } from '../email/email.service';
-import { SessionStreamRegistry } from '../notifications/session-stream-registry';
+import { NotificationsBroadcasterService } from '../notifications/notifications-broadcaster.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
@@ -51,7 +51,7 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
     private readonly configService: ConfigService,
     private readonly emailService: EmailService,
     private readonly auditService: AuditService,
-    private readonly sessionStreamRegistry: SessionStreamRegistry,
+    private readonly broadcaster: NotificationsBroadcasterService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -63,14 +63,6 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
   onModuleDestroy(): void {
     this.failedLoginLimiter.destroy();
     this.forgotPasswordEmailLimiter.destroy();
-  }
-
-  /**
-   * Exposed for deterministic e2e tests; never exposed over HTTP.
-   */
-  resetRateLimiters(): void {
-    this.failedLoginLimiter.clear();
-    this.forgotPasswordEmailLimiter.clear();
   }
 
   async register(dto: RegisterDto, res: Response): Promise<UserResponse> {
@@ -241,7 +233,7 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
           ignoreExpiration: true,
         });
         if (payload?.sub) {
-          this.sessionStreamRegistry.disconnectUser(payload.sub);
+          this.broadcaster.disconnectUser(payload.sub);
         }
       } catch {
         // Invalid or tampered tokens still succeed silently on logout (Contract §1.5).
@@ -311,7 +303,7 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
       return saved;
     });
 
-    this.sessionStreamRegistry.disconnectUser(updatedUser.id);
+    this.broadcaster.disconnectUser(updatedUser.id);
     await this.setSessionCookie(res, updatedUser);
 
     return { changed: true };
@@ -463,7 +455,7 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
       return targetUser.id;
     });
 
-    this.sessionStreamRegistry.disconnectUser(resetUserId);
+    this.broadcaster.disconnectUser(resetUserId);
 
     return { reset: true };
   }

@@ -1,5 +1,5 @@
 import { randomBytes } from 'crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { application_status, payment_status, Prisma } from '@prisma/client';
 import { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
@@ -18,7 +18,7 @@ import {
   validateApplicationPayload,
 } from '../services/application-data.validator';
 import { ServiceDefinition } from '../services/service-definition.types';
-import { STORAGE_DRIVER, StorageDriver } from '../storage/storage-driver.interface';
+import { StorageService } from '../storage/storage.service';
 import { CitizenApplicationResponse, mapCitizenApplication } from './application-response.mapper';
 import { ApplicationWorkflowService } from './application-workflow.service';
 import { CancelApplicationDto } from './dto/cancel-application.dto';
@@ -82,7 +82,7 @@ export class ApplicationsService {
     private readonly auditService: AuditService,
     private readonly emailService: EmailService,
     private readonly notificationsWriter: NotificationsWriterService,
-    @Inject(STORAGE_DRIVER) private readonly storageDriver: StorageDriver,
+    private readonly storageDriver: StorageService,
   ) {}
 
   async createDraft(

@@ -16,8 +16,8 @@ export interface SessionJwtPayload {
 }
 
 /**
- * Verifies the httpOnly fid_session JWT cookie against live DB state (Contract §0.9, Design §5.3).
- * Skipped on @Public() routes (which ignore cookies per Contract §0.15).
+ * Verifies the httpOnly fid_session JWT cookie against live DB state.
+ * Skipped on @Public() routes.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {

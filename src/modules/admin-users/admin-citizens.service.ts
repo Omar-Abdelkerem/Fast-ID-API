@@ -7,7 +7,7 @@ import { isUuid } from '../../common/utils/uuid';
 import { PrismaService } from '../../database/prisma.service';
 import { lockUser, withTx } from '../../database/transaction';
 import { AuditService } from '../audit/audit.service';
-import { SessionStreamRegistry } from '../notifications/session-stream-registry';
+import { NotificationsBroadcasterService } from '../notifications/notifications-broadcaster.service';
 import { AdminCitizenResponse, mapAdminCitizenResponse } from './citizen-response.mapper';
 import { ListCitizensQueryDto } from './dto/list-citizens-query.dto';
 import { UpdateCitizenDto } from './dto/update-citizen.dto';
@@ -17,7 +17,7 @@ export class AdminCitizensService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
-    private readonly sessionStreamRegistry: SessionStreamRegistry,
+    private readonly broadcaster: NotificationsBroadcasterService,
   ) {}
 
   async list(query: ListCitizensQueryDto): Promise<PaginatedResult<AdminCitizenResponse>> {
@@ -108,7 +108,7 @@ export class AdminCitizensService {
     });
 
     if (dto.isActive === false) {
-      this.sessionStreamRegistry.disconnectUser(updated.id);
+      this.broadcaster.disconnectUser(updated.id);
     }
 
     return mapAdminCitizenResponse(updated);

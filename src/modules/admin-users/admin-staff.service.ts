@@ -12,7 +12,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { acquireAdvisoryXactLock, lockUser, withTx } from '../../database/transaction';
 import { AuditService } from '../audit/audit.service';
 import { mapUserResponse, UserResponse } from '../auth/user-response.mapper';
-import { SessionStreamRegistry } from '../notifications/session-stream-registry';
+import { NotificationsBroadcasterService } from '../notifications/notifications-broadcaster.service';
 import { GOVERNORATE_BY_CODE } from '../reference/governorates.data';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { ListStaffQueryDto } from './dto/list-staff-query.dto';
@@ -27,7 +27,7 @@ export class AdminStaffService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
-    private readonly sessionStreamRegistry: SessionStreamRegistry,
+    private readonly broadcaster: NotificationsBroadcasterService,
   ) {}
 
   async create(admin: AuthenticatedUser, dto: CreateStaffDto): Promise<UserResponse> {
@@ -370,7 +370,7 @@ export class AdminStaffService {
     });
 
     if (result.shouldDisconnectSse) {
-      this.sessionStreamRegistry.disconnectUser(result.updated.id);
+      this.broadcaster.disconnectUser(result.updated.id);
     }
 
     return mapUserResponse(result.updated);

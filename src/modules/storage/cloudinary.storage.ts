@@ -3,7 +3,6 @@ import { ReadableStream as NodeWebReadableStream } from 'stream/web';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { v2 as cloudinary } from 'cloudinary';
-import { StorageDriver } from './storage-driver.interface';
 
 export interface CloudinaryCredentials {
   cloudName: string;
@@ -46,15 +45,13 @@ export function parseCloudinaryCredentials(params: {
 }
 
 /**
- * Private Cloudinary storage driver (Contract §4.9, §4.10, Appendix A.4):
- * - Stores attachments as `resource_type: 'raw'` + `type: 'authenticated'` so bytes are preserved
+ * Private Cloudinary storage driver:
+ * - Stores files as `resource_type: 'raw'` + `type: 'authenticated'` so bytes are preserved
  *   verbatim (JPEG, PNG, PDF) and never exposed at unsigned public URLs.
- * - Downloads use a short-lived signed private download URL fetched server-side and streamed
- *   through the authenticated §4.10 endpoint with CSP sandbox & nosniff headers.
- * - Never called inside a database transaction.
+ * - Downloads use a 60s signed private URL fetched server-side and streamed through `/file`.
  */
 @Injectable()
-export class CloudinaryStorageDriver implements StorageDriver {
+export class CloudinaryStorageDriver {
   private readonly logger = new Logger(CloudinaryStorageDriver.name);
   private readonly folderPrefix: string;
   private readonly configured: boolean;

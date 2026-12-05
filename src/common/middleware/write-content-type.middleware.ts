@@ -30,10 +30,9 @@ function sendErrorEnvelope(res: Response, exception: AppException): void {
 }
 
 /**
- * Enforces Contract §0.2, §0.9, and Design D-24:
- * - Write requests with a body require application/json (or multipart/form-data on §4.9).
- * - Any disallowed Content-Type on a write request is rejected with 415 UNSUPPORTED_MEDIA_TYPE
- *   even if the body is empty.
+ * Enforces Content-Type rules on write requests:
+ * - Write requests with a body require application/json (or multipart/form-data on attachments).
+ * - Any disallowed Content-Type on a write request is rejected with 415 UNSUPPORTED_MEDIA_TYPE.
  * - Bodyless writes accept an omitted Content-Type, empty body with application/json, or {} with application/json.
  */
 export function writeContentTypeMiddleware(req: Request, res: Response, next: NextFunction): void {

@@ -2,10 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs';
 import * as path from 'path';
-import { StorageDriver } from './storage-driver.interface';
 
 @Injectable()
-export class LocalDiskStorageDriver implements StorageDriver {
+export class LocalDiskStorageDriver {
   private readonly logger = new Logger(LocalDiskStorageDriver.name);
   private readonly rootDir: string;
 

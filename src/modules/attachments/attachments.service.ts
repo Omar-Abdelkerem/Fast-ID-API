@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Response } from 'express';
 import { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import { AppException } from '../../common/errors/app-exception';
@@ -16,13 +16,13 @@ import {
   mapAttachmentResponse,
 } from '../applications/application-response.mapper';
 import { ServiceDefinition } from '../services/service-definition.types';
-import { STORAGE_DRIVER, StorageDriver } from '../storage/storage-driver.interface';
+import { StorageService } from '../storage/storage.service';
 
 @Injectable()
 export class AttachmentsService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(STORAGE_DRIVER) private readonly storageDriver: StorageDriver,
+    private readonly storageDriver: StorageService,
   ) {}
 
   async upload(

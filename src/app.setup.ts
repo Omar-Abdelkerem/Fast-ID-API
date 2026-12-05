@@ -55,8 +55,8 @@ function bodyParserErrorMiddleware(
 }
 
 /**
- * Configures the NestJS + Express HTTP pipeline in the exact order specified by Design §5.
- * Shared by src/main.ts and e2e tests so production and test pipelines never diverge.
+ * Configures the NestJS + Express HTTP pipeline (security headers, cookies, request ID, CORS,
+ * write Content-Type checks, 100 KB JSON limit, global /api/v1 prefix, validation, shutdown hooks).
  */
 export function configureApp(app: INestApplication): void {
   const configService = app.get(ConfigService);
@@ -92,12 +92,12 @@ export function configureApp(app: INestApplication): void {
     maxAge: 600,
   });
 
-  // 4. Write Content-Type enforcement (D-24) and 100 KB JSON body limit (Contract §0.2)
+  // 4. Write Content-Type enforcement and 100 KB JSON body limit
   app.use(writeContentTypeMiddleware);
   app.use(express.json({ limit: '100kb' }));
   app.use(bodyParserErrorMiddleware);
 
-  // 5. Global API prefix, validation pipe, and graceful shutdown hooks (D-27)
+  // 5. Global API prefix, validation pipe, and graceful shutdown hooks
   app.setGlobalPrefix('api/v1');
   app.useGlobalPipes(createGlobalValidationPipe());
   app.enableShutdownHooks();

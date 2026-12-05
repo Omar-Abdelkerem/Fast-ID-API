@@ -59,12 +59,6 @@ export class UserRateLimitGuard implements CanActivate, OnModuleDestroy {
     return true;
   }
 
-  resetAll(): void {
-    for (const limiter of this.limiters.values()) {
-      limiter.clear();
-    }
-  }
-
   onModuleDestroy(): void {
     for (const limiter of this.limiters.values()) {
       limiter.destroy();

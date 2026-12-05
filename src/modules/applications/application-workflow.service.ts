@@ -22,7 +22,7 @@ export interface TransitionApplicationOptions {
 }
 
 /**
- * Single authoritative writer of applications.status (Design §6.1, Prompt Rule #7).
+ * Single authoritative writer of applications.status.
  * Enforces the state machine, updates the application row, and appends to application_status_history.
  */
 @Injectable()

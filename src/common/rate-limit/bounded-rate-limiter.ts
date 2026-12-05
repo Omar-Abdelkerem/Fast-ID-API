@@ -13,8 +13,7 @@ const DEFAULT_MAX_ENTRIES = 50_000;
 const DEFAULT_PRUNE_INTERVAL_MS = 5 * 60 * 1000;
 
 /**
- * Bounded in-memory fixed-window rate limiter (Design D-06, §5.5).
- * Prevents OOM under random-identifier floods via periodic TTL pruning + maxEntries cap.
+ * Bounded in-memory fixed-window rate limiter with periodic TTL pruning and a 50,000-key cap.
  */
 export class BoundedRateLimiter {
   private readonly buckets = new Map<string, RateLimitBucket>();
@@ -107,14 +106,6 @@ export class BoundedRateLimiter {
 
   reset(key: string): void {
     this.buckets.delete(key);
-  }
-
-  clear(): void {
-    this.buckets.clear();
-  }
-
-  size(): number {
-    return this.buckets.size;
   }
 
   pruneExpired(now: number = Date.now()): void {

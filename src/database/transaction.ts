@@ -4,7 +4,7 @@ import { PrismaService } from './prisma.service';
 export type PrismaTx = Prisma.TransactionClient;
 
 /**
- * Runs a callback inside a single READ COMMITTED interactive transaction (Design §6.2).
+ * Runs a callback inside a single READ COMMITTED interactive transaction.
  */
 export async function withTx<T>(
   prisma: PrismaService,
@@ -16,7 +16,7 @@ export async function withTx<T>(
 }
 
 /**
- * Lock order (Design §6.2):
+ * Global lock order:
  * application -> delivery -> credential -> users -> advisory locks (assign:<governorate>, staff:admin_active)
  */
 export async function lockApplication(tx: PrismaTx, applicationId: string): Promise<boolean> {

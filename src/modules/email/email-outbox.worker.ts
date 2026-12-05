@@ -1,35 +1,30 @@
-import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
 import { email_outbox } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { withTx } from '../../database/transaction';
-import { EMAIL_PROVIDER, EmailProvider } from './email-provider.interface';
 import { renderEmailTemplate } from './email-templates';
+import { EmailService } from './email.service';
 
-// Backoff intervals in seconds: 1m, 5m, 30m, 2h, 6h (Design §9)
+// Retry backoff in seconds: 1m, 5m, 30m, 2h, 6h
 const BACKOFF_SECONDS = [60, 300, 1800, 7200, 21600] as const;
 const MAX_FAILED_ATTEMPTS = 5;
 
 @Injectable()
 export class EmailOutboxWorker implements OnModuleDestroy {
   private readonly logger = new Logger(EmailOutboxWorker.name);
-  private readonly isTestEnv: boolean;
   private isRunning = false;
   private isShuttingDown = false;
   private activeBatchPromise: Promise<number> | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly configService: ConfigService,
-    @Inject(EMAIL_PROVIDER) private readonly emailProvider: EmailProvider,
-  ) {
-    this.isTestEnv = this.configService.get<string>('NODE_ENV') === 'test';
-  }
+    private readonly emailService: EmailService,
+  ) {}
 
   @Interval(10_000)
   async scheduledTick(): Promise<void> {
-    if (this.isTestEnv || this.isShuttingDown) {
+    if (this.isShuttingDown) {
       return;
     }
     await this.processBatch();
@@ -62,7 +57,6 @@ export class EmailOutboxWorker implements OnModuleDestroy {
   private async executeBatch(): Promise<number> {
     let claimedRows: email_outbox[] = [];
     try {
-      // 1. Claim due rows inside a short DB transaction (never hold a DB lock during HTTP sends).
       claimedRows = await withTx(this.prisma, async (tx) => {
         return tx.$queryRaw<email_outbox[]>`
           WITH due AS (
@@ -88,7 +82,6 @@ export class EmailOutboxWorker implements OnModuleDestroy {
       return 0;
     }
 
-    // 2. Render & dispatch outside any DB transaction, then update each row in a short update.
     for (const row of claimedRows) {
       const payload =
         typeof row.payload === 'object' && row.payload !== null
@@ -102,7 +95,7 @@ export class EmailOutboxWorker implements OnModuleDestroy {
           language: row.language,
           payload,
         });
-        await this.emailProvider.send(rendered);
+        await this.emailService.sendRendered(rendered);
 
         await this.prisma.$executeRaw`
           UPDATE email_outbox

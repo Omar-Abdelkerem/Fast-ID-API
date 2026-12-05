@@ -12,8 +12,7 @@ const MAX_ENTRIES = 50_000;
 const PRUNE_INTERVAL_MS = 5 * 60 * 1000;
 
 /**
- * Bounded in-memory ThrottlerStorage (Design D-06, Prompt Rule #3).
- * Caps stored keys at 50,000 with periodic TTL pruning so floods cannot exhaust memory.
+ * Bounded in-memory ThrottlerStorage capped at 50,000 keys with periodic TTL pruning.
  */
 @Injectable()
 export class BoundedThrottlerStorage implements ThrottlerStorage, OnModuleDestroy {
@@ -68,10 +67,6 @@ export class BoundedThrottlerStorage implements ThrottlerStorage, OnModuleDestro
       isBlocked,
       timeToBlockExpire,
     };
-  }
-
-  clear(): void {
-    this.store.clear();
   }
 
   pruneExpired(now: number = Date.now()): void {

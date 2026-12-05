@@ -30,7 +30,6 @@ import { CredentialsModule } from './modules/credentials/credentials.module';
 import { DeliveriesModule } from './modules/deliveries/deliveries.module';
 import { EmailModule } from './modules/email/email.module';
 import { HealthModule } from './modules/health/health.module';
-import { NotificationsRegistryModule } from './modules/notifications/notifications-registry.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ReferenceModule } from './modules/reference/reference.module';
 import { SeedModule } from './modules/seed/seed.module';
@@ -116,8 +115,8 @@ import { StorageModule } from './modules/storage/storage.module';
     StorageModule,
     AuditModule,
     EmailModule,
-    NotificationsRegistryModule,
     WorkflowModule,
+    NotificationsModule,
     SeedModule,
     HealthModule,
     AuthModule,
@@ -128,13 +127,11 @@ import { StorageModule } from './modules/storage/storage.module';
     DeliveriesModule,
     ApplicationsModule,
     AttachmentsModule,
-    NotificationsModule,
     AdminUsersModule,
     StatsModule,
   ],
   providers: [
-    // Guard execution order matches Design §5:
-    // Origin -> IP Throttler -> Auth -> User Rate Limit -> PasswordChange -> Roles
+    // Guard order: Origin -> IP Throttler -> Auth -> User Rate Limit -> PasswordChange -> Roles
     {
       provide: APP_GUARD,
       useClass: OriginGuard,
@@ -147,10 +144,9 @@ import { StorageModule } from './modules/storage/storage.module';
       provide: APP_GUARD,
       useClass: AuthGuard,
     },
-    UserRateLimitGuard,
     {
       provide: APP_GUARD,
-      useExisting: UserRateLimitGuard,
+      useClass: UserRateLimitGuard,
     },
     {
       provide: APP_GUARD,

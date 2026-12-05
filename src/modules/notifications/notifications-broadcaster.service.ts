@@ -1,10 +1,9 @@
-import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { notifications } from '@prisma/client';
 import { Request, Response } from 'express';
 import { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import { AppException } from '../../common/errors/app-exception';
 import { mapNotificationResponse } from './notification-response.mapper';
-import { SessionStreamRegistry, SseStreamHandler } from './session-stream-registry';
 
 const MAX_STREAMS_PER_USER = 3;
 const PING_INTERVAL_MS = 25_000;
@@ -18,29 +17,17 @@ interface ActiveStream {
 }
 
 /**
- * In-memory SSE broadcaster (Design D-08, §9, Contract §6.6):
- * - Enforces 3-stream-per-user limit BEFORE writing SSE headers (429 RATE_LIMITED JSON envelope)
+ * In-memory SSE broadcaster for live user notifications:
+ * - Enforces max 3 concurrent streams per user before sending SSE headers
  * - Sends `event: ping` every 25s
- * - Auto-closes streams on JWT `exp`, logout, password change/reset, deactivation, and shutdown
+ * - Auto-closes streams on JWT expiry, logout, password change/reset, deactivation, and shutdown
  */
 @Injectable()
-export class NotificationsBroadcasterService
-  implements SseStreamHandler, OnModuleInit, OnModuleDestroy
-{
+export class NotificationsBroadcasterService implements OnModuleDestroy {
   private readonly streamsByUser = new Map<string, Set<ActiveStream>>();
-
-  constructor(private readonly sessionStreamRegistry: SessionStreamRegistry) {}
-
-  onModuleInit(): void {
-    this.sessionStreamRegistry.registerHandler(this);
-  }
 
   onModuleDestroy(): void {
     this.closeAll();
-  }
-
-  activeStreamCount(userId: string): number {
-    return this.streamsByUser.get(userId)?.size ?? 0;
   }
 
   attachStream(user: AuthenticatedUser, req: Request, res: Response): void {
@@ -55,7 +42,6 @@ export class NotificationsBroadcasterService
       throw new AppException('UNAUTHENTICATED', 'Session has expired.');
     }
 
-    // Write SSE headers only AFTER auth, mustChangePassword, and stream-cap checks pass.
     res.status(200);
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
@@ -63,8 +49,6 @@ export class NotificationsBroadcasterService
     res.setHeader('X-Accel-Buffering', 'no');
     res.vary('Origin');
     res.flushHeaders();
-
-    // Emit an SSE comment immediately so HTTP clients observe headers without waiting for first event.
     res.write(': connected\n\n');
 
     let cleaned = false;

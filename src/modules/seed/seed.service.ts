@@ -6,10 +6,10 @@ import { PrismaService } from '../../database/prisma.service';
 import { acquireAdvisoryXactLock, withTx } from '../../database/transaction';
 
 /**
- * First-boot bootstrap (Contract Appendix A.2, Database Design §11, Prompt Rule #4):
+ * First-boot bootstrap:
  * - Ensures the settings singleton row exists.
  * - Creates the first ADMIN account from SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD
- *   ONLY when zero ADMIN rows exist; fails boot if missing and zero admins exist.
+ *   only when zero ADMIN rows exist; fails boot if missing and zero admins exist.
  */
 @Injectable()
 export class SeedService implements OnApplicationBootstrap {
